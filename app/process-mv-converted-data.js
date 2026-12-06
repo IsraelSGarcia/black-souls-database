@@ -2753,7 +2753,7 @@ function convertJapanesePunctuationKeepSpaces(text) {
 
 // Simple translation function for strings (names, descriptions) using the translations object
 function translateSimpleString(text) {
-    if (!text) return text;
+    if (!text || !containsJapanese(text)) return text;
     
     let result = convertJapanesePunctuation(text.trim());
     result = result.replace(/[０-９]/g, digit => String.fromCharCode(digit.charCodeAt(0) - '０'.charCodeAt(0) + '0'.charCodeAt(0)));
@@ -3240,6 +3240,9 @@ function resolveAndLog(text, resolvers, sourceType, sourceId, fieldName) {
 // Comprehensive translation function for skill notes
 function translateNote(note, skillsData = null, statesData = null, sourceType = 'note', sourceId = null) {
     if (!note) return { english: "", japanese: note || "", untranslated: false };
+    if (!containsJapanese(note)) {
+        return { english: note.trim(), japanese: "", untranslated: false };
+    }
     
     // Normalize whitespace: trim and replace multiple spaces/newlines, but preserve full-width spaces for translation matching
     // First, normalize regular spaces and tabs, but keep full-width spaces (　) for now
@@ -3768,8 +3771,8 @@ const processedSkills = skillsData
             id: skill.id,
             name: skillName,
             description: skillDescription,
-            japaneseName: skill.name !== skillName ? skill.name : undefined,
-            japaneseDescription: skill.description !== skillDescription ? skill.description : undefined,
+            japaneseName: containsJapanese(skill.name) && skill.name !== skillName ? skill.name : undefined,
+            japaneseDescription: containsJapanese(skill.description) && skill.description !== skillDescription ? skill.description : undefined,
             iconIndex: skill.iconIndex,
             mpCost: skill.mpCost,
             // NOTE: tpCost and tpGain have been removed - DO NOT add them back
@@ -3983,7 +3986,7 @@ const processedSkills = skillsData
                         const commonEvent = commonEventsData.find(ce => ce && ce.id === effect.dataId);
                         let commonEventName = commonEvent && commonEvent.name ? commonEvent.name : `Common Event #${effect.dataId}`;
                         // Store original Japanese name before translation
-                        const originalJapaneseName = commonEvent && commonEvent.name && commonEventTranslations[commonEventName] ? commonEvent.name : null;
+                        const originalJapaneseName = commonEvent && commonEvent.name && containsJapanese(commonEvent.name) && commonEventTranslations[commonEventName] ? commonEvent.name : null;
                         // Translate common event name if translation exists
                         if (commonEventTranslations[commonEventName]) {
                             commonEventName = commonEventTranslations[commonEventName];
@@ -4350,7 +4353,7 @@ const processedStates = statesData
         return {
             id: state.id,
             name: stateName,
-            japaneseName: state.name !== stateName ? state.name : undefined,
+            japaneseName: containsJapanese(state.name) && state.name !== stateName ? state.name : undefined,
             iconIndex: state.iconIndex,
             message1: checkMessage(state.message1, 'message1', state.id),
             message2: checkMessage(state.message2, 'message2', state.id),
@@ -4482,8 +4485,8 @@ const processedWeapons = weaponsData
             id: weapon.id,
             name: weaponName,
             description: weaponDescription,
-            japaneseName: weapon.name !== weaponName ? weapon.name : undefined,
-            japaneseDescription: weapon.description !== weaponDescription ? weapon.description : undefined,
+            japaneseName: containsJapanese(weapon.name) && weapon.name !== weaponName ? weapon.name : undefined,
+            japaneseDescription: containsJapanese(weapon.description) && weapon.description !== weaponDescription ? weapon.description : undefined,
             iconIndex: weapon.iconIndex,
             price: weapon.price,
             wtypeId: weapon.wtypeId,
@@ -4597,8 +4600,8 @@ const processedArmors = armorsData
             id: armor.id,
             name: armorName,
             description: armorDescription,
-            japaneseName: armor.name !== armorName ? armor.name : undefined,
-            japaneseDescription: armor.description !== armorDescription ? armor.description : undefined,
+            japaneseName: containsJapanese(armor.name) && armor.name !== armorName ? armor.name : undefined,
+            japaneseDescription: containsJapanese(armor.description) && armor.description !== armorDescription ? armor.description : undefined,
             iconIndex: armor.iconIndex,
             price: armor.price,
             atypeId: armor.atypeId,
@@ -4787,7 +4790,7 @@ const processedEnemies = enemiesData
         return {
             id: enemy.id,
             name: enemyName,
-            japaneseName: enemy.name !== enemyName ? enemy.name : undefined,
+            japaneseName: containsJapanese(enemy.name) && enemy.name !== enemyName ? enemy.name : undefined,
             iconIndex: enemy.iconIndex || 0,
             battlerName: enemy.battlerName,
             baseStats: baseStats,
@@ -4923,7 +4926,7 @@ const processedItems = itemsData
                 const commonEvent = commonEventsData.find(ce => ce && ce.id === effect.dataId);
                 let commonEventName = commonEvent && commonEvent.name ? commonEvent.name : `Common Event #${effect.dataId}`;
                 // Store original Japanese name before translation
-                const originalJapaneseName = commonEvent && commonEvent.name && commonEventTranslations[commonEventName] ? commonEvent.name : null;
+                const originalJapaneseName = commonEvent && commonEvent.name && containsJapanese(commonEvent.name) && commonEventTranslations[commonEventName] ? commonEvent.name : null;
                 // Translate common event name if translation exists
                 if (commonEventTranslations[commonEventName]) {
                     commonEventName = commonEventTranslations[commonEventName];
@@ -4999,8 +5002,8 @@ const processedItems = itemsData
             id: item.id,
             name: itemName,
             description: itemDescription,
-            japaneseName: item.name !== itemName ? item.name : undefined,
-            japaneseDescription: item.description !== itemDescription ? item.description : undefined,
+            japaneseName: containsJapanese(item.name) && item.name !== itemName ? item.name : undefined,
+            japaneseDescription: containsJapanese(item.description) && item.description !== itemDescription ? item.description : undefined,
             iconIndex: item.iconIndex,
             price: item.price,
             itypeId: item.itypeId,
@@ -5223,7 +5226,7 @@ function processElements(systemData, processedSkills, processedItems, processedW
             elementRateModifiers.length > 0 || attackElementAdditions.length > 0) {
             processedElements.push({
                 id: index,
-                japaneseName: japaneseName,
+                japaneseName: containsJapanese(japaneseName) ? japaneseName : "",
                 englishName: englishName,
                 isEmpty: isEmpty,
                 iconIndex: elementIconMap[index] || 0, // Use mapped icon or default to 0
@@ -6833,11 +6836,11 @@ if (fs.existsSync(actorsFile)) {
             return {
                 id: a.id,
                 name: actorName,
-                japaneseName: a.name !== actorName ? a.name : undefined,
+                japaneseName: containsJapanese(a.name) && a.name !== actorName ? a.name : undefined,
                 nickname: nickname,
-                japaneseNickname: a.nickname && a.nickname !== nickname ? a.nickname : undefined,
+                japaneseNickname: a.nickname && containsJapanese(a.nickname) && a.nickname !== nickname ? a.nickname : undefined,
                 profile: profile,
-                japaneseProfile: a.profile && a.profile !== profile ? a.profile : undefined,
+                japaneseProfile: a.profile && containsJapanese(a.profile) && a.profile !== profile ? a.profile : undefined,
                 classId: a.classId,
                 initialLevel: a.initialLevel,
                 maxLevel: a.maxLevel,
@@ -6865,7 +6868,7 @@ if (fs.existsSync(classesFile)) {
             return {
                 id: c.id,
                 name: className,
-                japaneseName: c.name !== className ? c.name : undefined,
+                japaneseName: containsJapanese(c.name) && c.name !== className ? c.name : undefined,
                 expParams: c.expParams || [],
                 params: c.params || [],
                 traits: (c.traits || []).map(t => ({ code: t.code, dataId: t.dataId, value: t.value })),
@@ -6888,7 +6891,7 @@ if (fs.existsSync(mapInfosFile)) {
             return {
                 id: m.id,
                 name: displayName,
-                japaneseName: m.name !== displayName ? m.name : undefined,
+                japaneseName: containsJapanese(m.name) && m.name !== displayName ? m.name : undefined,
                 displayName: displayName,
                 parentId: m.parentId || 0,
                 order: m.order || 0
@@ -6904,7 +6907,7 @@ if (commonEventsData) {
         .filter(ce => ce !== null && ce.name && ce.name.trim() !== '')
         .map(ce => {
             const rawName = ce.name;
-            const translatedName = commonEventTranslations[rawName] || translateSimpleString(rawName);
+            const translatedName = containsJapanese(rawName) ? (commonEventTranslations[rawName] || translateSimpleString(rawName)) : rawName;
             const textCommands = (ce.list || [])
                 .filter(cmd => cmd.code === 401 || cmd.code === 108 || cmd.code === 408)
                 .map(cmd => {
@@ -6913,14 +6916,14 @@ if (commonEventsData) {
                     return {
                         code: cmd.code,
                         text: translated,
-                        japaneseText: rawText !== translated ? rawText : undefined
+                        japaneseText: containsJapanese(rawText) && rawText !== translated ? rawText : undefined
                     };
                 })
                 .filter(cmd => cmd.text && cmd.text.trim() !== '');
             return {
                 id: ce.id,
                 name: translatedName,
-                japaneseName: rawName !== translatedName ? rawName : undefined,
+                japaneseName: containsJapanese(rawName) && rawName !== translatedName ? rawName : undefined,
                 trigger: ce.trigger || 0,
                 switchId: ce.switchId || 0,
                 list: textCommands
@@ -6949,7 +6952,7 @@ if (troopsSource) {
             return {
                 id: t.id,
                 name: troopName,
-                japaneseName: t.name !== troopName ? t.name : undefined,
+                japaneseName: containsJapanese(t.name) && t.name !== troopName ? t.name : undefined,
                 members: (t.members || []).map(m => ({ enemyId: m.enemyId, x: m.x, y: m.y, hidden: m.hidden })),
                 pageCount: (t.pages || []).length
             };
@@ -7016,7 +7019,7 @@ if (fs.existsSync(commentsFile)) {
                 id: commentId,
                 context,
                 text: translatedText,
-                japaneseText: text !== translatedText ? text : undefined
+                japaneseText: containsJapanese(text) && text !== translatedText ? text : undefined
             };
         });
 }
@@ -7052,7 +7055,7 @@ function main() {
 
     // Apply the same manual translation coverage to supplementary and mixed
     // strings that are assembled after the primary entity passes.
-    const preserveKey = /japanese|originalJapanese|battlerName|faceName|characterName/i;
+    const preserveKey = /japanese|originalJapanese|battlerName|faceName|characterName|formula/i;
     const translateSupplementaryStrings = (value, key = '') => {
         if (typeof value === 'string') return preserveKey.test(key) ? value : translateSimpleString(value);
         if (Array.isArray(value)) return value.map(item => translateSupplementaryStrings(item, key));

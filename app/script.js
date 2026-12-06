@@ -118,7 +118,7 @@ const runtimeTranslationMap = {
     '白雪Princess': 'Snow White Princess',
     '亀Knightアダマン': 'Turtle Knight Adamant',
     'リンダメア': 'Lindamere',
-    'Oenti': 'Oentius',
+    'Dark Moon KnightOentius': 'Dark Moon Knight Oentius',
     'デバッグ': 'Debug',
     '熊': 'Bear',
     'Talkingラフレシア': 'Talking Rafflesia',
@@ -234,7 +234,7 @@ function translateRuntimeDisplayData(value, key = '') {
         value.forEach(item => translateRuntimeDisplayData(item, key));
     } else if (value && typeof value === 'object') {
         Object.entries(value).forEach(([childKey, childValue]) => {
-            if (/^(japanese|originalJapanese|battlerName|faceName|characterName)$/i.test(childKey)) return;
+            if (/^(japanese|originalJapanese|battlerName|faceName|characterName|formula)$/i.test(childKey)) return;
             if (typeof childValue === 'string') {
                 value[childKey] = translateRuntimeString(childValue);
             } else {
@@ -426,6 +426,8 @@ function buildNavigationState() {
     // Safely check if elements exist
     const sectionsViewEl = document.getElementById('sections-view');
     const searchInputEl = document.getElementById('search-input');
+    const containerEl = document.querySelector('.container');
+    const resultsPanelEl = document.querySelector('.results-panel');
     const resultsListEl = document.getElementById('results-list');
     const detailPanelEl = document.getElementById('detail-panel');
     
@@ -444,7 +446,9 @@ function buildNavigationState() {
         game: currentGame,
         selectedId: getCurrentSelectedId(),
         searchQuery: searchInputEl ? searchInputEl.value : null,
+        containerScrollTop: containerEl ? containerEl.scrollTop : 0,
         resultsListScrollTop: resultsListEl ? resultsListEl.scrollTop : 0,
+        resultsPanelScrollTop: resultsPanelEl ? resultsPanelEl.scrollTop : 0,
         detailPanelScrollTop: detailPanelEl ? detailPanelEl.scrollTop : 0
     };
 }
@@ -647,7 +651,10 @@ function restoreStateFromHistory(state, forceRestore = false) {
         currentGame = targetGame;
         updateGameBodyClass(targetGame);
         // Extract saved scroll positions - these will be restored after content loads
+        const containerEl = document.querySelector('.container');
+        const savedContainerScrollTop = state.containerScrollTop || 0;
         const savedResultsListScrollTop = state.resultsListScrollTop || 0;
+        const savedResultsPanelScrollTop = state.resultsPanelScrollTop || 0;
         const savedDetailPanelScrollTop = state.detailPanelScrollTop || 0;
         
         // Update page title immediately
@@ -750,6 +757,45 @@ function restoreStateFromHistory(state, forceRestore = false) {
                 }, 100);
             }
             
+            const isElementHidden = (el) => !el || getComputedStyle(el).display === 'none';
+            const applySavedScrollPositions = () => {
+                if (containerEl) {
+                    containerEl.scrollTop = savedContainerScrollTop;
+                }
+                if (resultsList) {
+                    resultsList.scrollTop = savedResultsListScrollTop;
+                }
+                if (resultsPanel) {
+                    resultsPanel.scrollTop = savedResultsPanelScrollTop;
+                }
+                if (detailPanel) {
+                    detailPanel.scrollTop = savedDetailPanelScrollTop;
+                }
+            };
+            const scheduleScrollRestoration = () => {
+                let scrollAttempts = 0;
+                const maxScrollAttempts = 10;
+                const restoreScrolls = () => {
+                    scrollAttempts++;
+                    applySavedScrollPositions();
+                    
+                    // Hidden panels on mobile have scrollHeight === 0 and must not block completion
+                    const detailContentReady = isElementHidden(detailPanel) || detailPanel.scrollHeight > 0;
+                    const resultsListReady = savedView === 'stats' || isElementHidden(resultsPanel) || (resultsList && resultsList.scrollHeight > 0);
+                    
+                    if (scrollAttempts < maxScrollAttempts && (!detailContentReady || !resultsListReady)) {
+                        setTimeout(restoreScrolls, 100);
+                    } else {
+                        applySavedScrollPositions();
+                        if (savedSelectedId) {
+                            scrollToSelectedItem(savedView, savedSelectedId);
+                        }
+                        markOperationComplete();
+                    }
+                };
+                setTimeout(restoreScrolls, 200);
+            };
+            
             // Restore selection and scroll positions after a delay to ensure section is loaded
             if (savedSelectedId) {
                 // Use a longer delay to ensure section is fully loaded
@@ -814,85 +860,14 @@ function restoreStateFromHistory(state, forceRestore = false) {
                         }
                         
                         // Restore scroll positions after selection is restored and content is loaded
-                        // Use multiple attempts to ensure content is rendered
-                        // Start with a longer delay to ensure all render functions have completed
-                        let scrollAttempts = 0;
-                        const maxScrollAttempts = 10;
-                        const restoreScrolls = () => {
-                            scrollAttempts++;
-                            
-                            // Restore scroll positions
-                            if (resultsList) {
-                                resultsList.scrollTop = savedResultsListScrollTop;
-                            }
-                            if (detailPanel) {
-                                detailPanel.scrollTop = savedDetailPanelScrollTop;
-                            }
-                            
-                            // Check if content is ready - detail panel should have content and scrollHeight > 0
-                            const detailContentReady = detailPanel && detailPanel.scrollHeight > 0;
-                            const resultsListReady = resultsList && resultsList.scrollHeight > 0;
-                            
-                            // Retry if content might not be loaded yet
-                            if (scrollAttempts < maxScrollAttempts && (!detailContentReady || !resultsListReady)) {
-                                setTimeout(restoreScrolls, 100);
-                            } else {
-                                // Final restoration attempt to ensure scroll is set correctly
-                                if (resultsList) {
-                                    resultsList.scrollTop = savedResultsListScrollTop;
-                                }
-                                if (detailPanel) {
-                                    detailPanel.scrollTop = savedDetailPanelScrollTop;
-                                }
-                                scrollToSelectedItem(savedView, savedSelectedId);
-                                // All scroll restoration attempts complete
-                                markOperationComplete();
-                            }
-                        };
-                        // Use a longer initial delay to ensure all setTimeout(0) calls in render functions complete
-                        // Also wait for detail content to be rendered
-                        setTimeout(restoreScrolls, 200);
+                        scheduleScrollRestoration();
                     };
                     restoreSelection();
                 }, 300); // Increased delay to ensure section is fully loaded
             } else {
                 // Even if no selection, restore scroll positions
-                // Use retry logic to ensure content is ready
                 pendingOperations++;
-                let scrollAttempts = 0;
-                const maxScrollAttempts = 10;
-                const restoreScrolls = () => {
-                    scrollAttempts++;
-                    
-                    if (resultsList) {
-                        resultsList.scrollTop = savedResultsListScrollTop;
-                    }
-                    if (detailPanel) {
-                        detailPanel.scrollTop = savedDetailPanelScrollTop;
-                    }
-                    
-                    // Check if content is ready
-                    const detailContentReady = detailPanel && detailPanel.scrollHeight > 0;
-                    const resultsListReady = resultsList && resultsList.scrollHeight > 0;
-                    
-                    // Retry if content might not be loaded yet
-                    if (scrollAttempts < maxScrollAttempts && (!detailContentReady || !resultsListReady)) {
-                        setTimeout(restoreScrolls, 100);
-                    } else {
-                        // Final restoration
-                        if (resultsList) {
-                            resultsList.scrollTop = savedResultsListScrollTop;
-                        }
-                        if (detailPanel) {
-                            detailPanel.scrollTop = savedDetailPanelScrollTop;
-                        }
-                        if (savedSelectedId) {
-                            scrollToSelectedItem(savedView, savedSelectedId);
-                        }
-                        markOperationComplete();
-                    }
-                };
-                setTimeout(restoreScrolls, 200);
+                scheduleScrollRestoration();
             }
             
             // If no async operations were scheduled, reset flag immediately
@@ -1243,8 +1218,11 @@ function navigateToCrossReference(type, id) {
                 // Stats section doesn't have individual items to select
                 scrollToSelectedItem(targetSection, null);
             }
-            // Restore isRestoringState
+            // Restore isRestoringState and load comments for the target item
             isRestoringState = wasRestoring;
+            if (!isRestoringState) {
+                updateGiscusFromCurrentState();
+            }
         });
     } else {
         // NAVIGATING WITHIN THE SAME SECTION (new page, same section)
@@ -1617,11 +1595,57 @@ document.addEventListener('auxclick', (event) => {
 });
 const searchInput = document.getElementById('search-input');
 const searchClear = document.getElementById('search-clear');
+const resultsPanel = document.querySelector('.results-panel');
 const resultsList = document.getElementById('results-list');
 const resultsCount = document.getElementById('results-count');
 const detailPanel = document.getElementById('detail-panel');
 const detailContent = document.getElementById('detail-content');
 const helpContent = document.getElementById('help-content');
+
+function resetMobileListContainerScroll(clearMode = false) {
+    const containerEl = document.querySelector('.container');
+    if (!containerEl) return;
+    if (clearMode) {
+        containerEl.classList.remove('mobile-list-scroll');
+    }
+    containerEl.scrollTop = 0;
+}
+
+function applyResponsiveSectionPanels(hasSelection = false) {
+    const containerEl = document.querySelector('.container');
+    const resultsPanelEl = document.querySelector('.results-panel');
+    const detailPanelEl = document.getElementById('detail-panel');
+    if (!resultsPanelEl || !detailPanelEl) return;
+
+    if (currentSection === 'stats') {
+        resultsPanelEl.style.display = 'none';
+        detailPanelEl.style.display = 'flex';
+        detailPanelEl.classList.remove('mobile-active');
+        resetMobileListContainerScroll(true);
+        return;
+    }
+
+    if (window.innerWidth <= 1024) {
+        if (hasSelection) {
+            resultsPanelEl.style.display = 'none';
+            detailPanelEl.style.display = 'flex';
+            detailPanelEl.classList.add('mobile-active');
+            resetMobileListContainerScroll(true);
+        } else {
+            resultsPanelEl.style.display = 'flex';
+            detailPanelEl.style.display = 'none';
+            detailPanelEl.classList.remove('mobile-active');
+            if (containerEl) {
+                containerEl.classList.add('mobile-list-scroll');
+            }
+        }
+    } else {
+        resultsPanelEl.style.display = 'flex';
+        detailPanelEl.style.display = 'flex';
+        detailPanelEl.classList.remove('mobile-active');
+        resetMobileListContainerScroll(true);
+    }
+}
 
 // Dynamic Help Content
 function updateHelpContent(view) {
@@ -2262,6 +2286,7 @@ function showGamesView() {
     searchSection.classList.add('hidden');
     mainContent.classList.add('hidden');
     upButton.classList.add('hidden');
+    resetMobileListContainerScroll(true);
     
     const activityView = document.getElementById('activity-view');
     if (activityView) {
@@ -2303,6 +2328,7 @@ function showSectionsView(gameName, showOthers = false) {
     searchSection.classList.add('hidden');
     mainContent.classList.add('hidden');
     upButton.classList.remove('hidden');
+    resetMobileListContainerScroll(true);
     
     const mainGrid = document.getElementById('main-sections-grid');
     const othersGrid = document.getElementById('others-sections-grid');
@@ -2431,6 +2457,7 @@ function showActivityView() {
     searchSection.classList.add('hidden');
     mainContent.classList.add('hidden');
     upButton.classList.remove('hidden');
+    resetMobileListContainerScroll(true);
     
     const activityView = document.getElementById('activity-view');
     if (activityView) {
@@ -2496,6 +2523,7 @@ function showSection(sectionName, preserveSearch = false, skipHistoryPush = fals
     }
     if (!isRestoringState) {
         cameFromActivity = false;
+        resetMobileListContainerScroll(false);
     }
     const activityView = document.getElementById('activity-view');
     if (activityView) {
@@ -2546,9 +2574,8 @@ function showSection(sectionName, preserveSearch = false, skipHistoryPush = fals
         headerSubtitle.classList.add('hidden');
         
         // Ensure panels are visible
-        document.querySelector('.results-panel').style.display = 'block';
-        document.querySelector('.detail-panel').style.display = window.innerWidth > 1024 ? 'flex' : 'none';
-        document.querySelector('.detail-panel').classList.remove('mobile-active');
+        applyResponsiveSectionPanels(false);
+        if (resultsPanel) resultsPanel.scrollTop = 0;
         
         // Reset scroll positions
         if (resultsList) resultsList.scrollTop = 0;
@@ -2604,9 +2631,8 @@ function showSection(sectionName, preserveSearch = false, skipHistoryPush = fals
         headerSubtitle.classList.add('hidden');
         
         // Ensure panels are visible
-        document.querySelector('.results-panel').style.display = 'block';
-        document.querySelector('.detail-panel').style.display = window.innerWidth > 1024 ? 'flex' : 'none';
-        document.querySelector('.detail-panel').classList.remove('mobile-active');
+        applyResponsiveSectionPanels(false);
+        if (resultsPanel) resultsPanel.scrollTop = 0;
         
         // Reset scroll positions
         if (resultsList) resultsList.scrollTop = 0;
@@ -2661,9 +2687,8 @@ function showSection(sectionName, preserveSearch = false, skipHistoryPush = fals
         headerSubtitle.classList.add('hidden');
         
         // Ensure panels are visible
-        document.querySelector('.results-panel').style.display = 'block';
-        document.querySelector('.detail-panel').style.display = window.innerWidth > 1024 ? 'flex' : 'none';
-        document.querySelector('.detail-panel').classList.remove('mobile-active');
+        applyResponsiveSectionPanels(false);
+        if (resultsPanel) resultsPanel.scrollTop = 0;
         
         // Reset scroll positions
         if (resultsList) resultsList.scrollTop = 0;
@@ -2718,9 +2743,8 @@ function showSection(sectionName, preserveSearch = false, skipHistoryPush = fals
         headerSubtitle.classList.add('hidden');
         
         // Ensure panels are visible
-        document.querySelector('.results-panel').style.display = 'block';
-        document.querySelector('.detail-panel').style.display = window.innerWidth > 1024 ? 'flex' : 'none';
-        document.querySelector('.detail-panel').classList.remove('mobile-active');
+        applyResponsiveSectionPanels(false);
+        if (resultsPanel) resultsPanel.scrollTop = 0;
         
         // Reset scroll positions
         if (resultsList) resultsList.scrollTop = 0;
@@ -2775,9 +2799,8 @@ function showSection(sectionName, preserveSearch = false, skipHistoryPush = fals
         headerSubtitle.classList.add('hidden');
         
         // Ensure panels are visible
-        document.querySelector('.results-panel').style.display = 'block';
-        document.querySelector('.detail-panel').style.display = window.innerWidth > 1024 ? 'flex' : 'none';
-        document.querySelector('.detail-panel').classList.remove('mobile-active');
+        applyResponsiveSectionPanels(false);
+        if (resultsPanel) resultsPanel.scrollTop = 0;
         
         // Reset scroll positions
         if (resultsList) resultsList.scrollTop = 0;
@@ -2832,9 +2855,8 @@ function showSection(sectionName, preserveSearch = false, skipHistoryPush = fals
         headerSubtitle.classList.add('hidden');
         
         // Ensure panels are visible
-        document.querySelector('.results-panel').style.display = 'block';
-        document.querySelector('.detail-panel').style.display = window.innerWidth > 1024 ? 'flex' : 'none';
-        document.querySelector('.detail-panel').classList.remove('mobile-active');
+        applyResponsiveSectionPanels(false);
+        if (resultsPanel) resultsPanel.scrollTop = 0;
         
         // Reset scroll positions
         if (resultsList) resultsList.scrollTop = 0;
@@ -2889,9 +2911,8 @@ function showSection(sectionName, preserveSearch = false, skipHistoryPush = fals
         headerSubtitle.classList.add('hidden');
         
         // Ensure panels are visible
-        document.querySelector('.results-panel').style.display = 'block';
-        document.querySelector('.detail-panel').style.display = window.innerWidth > 1024 ? 'flex' : 'none';
-        document.querySelector('.detail-panel').classList.remove('mobile-active');
+        applyResponsiveSectionPanels(false);
+        if (resultsPanel) resultsPanel.scrollTop = 0;
         
         // Reset scroll positions
         if (resultsList) resultsList.scrollTop = 0;
@@ -2942,9 +2963,8 @@ function showSection(sectionName, preserveSearch = false, skipHistoryPush = fals
         headerTitle.classList.add('hidden');
         headerSubtitle.classList.add('hidden');
         
-        document.querySelector('.results-panel').style.display = 'block';
-        document.querySelector('.detail-panel').style.display = window.innerWidth > 1024 ? 'flex' : 'none';
-        document.querySelector('.detail-panel').classList.remove('mobile-active');
+        applyResponsiveSectionPanels(false);
+        if (resultsPanel) resultsPanel.scrollTop = 0;
         
         if (resultsList) resultsList.scrollTop = 0;
         if (detailContent) detailContent.scrollTop = 0;
@@ -3023,11 +3043,10 @@ function showSection(sectionName, preserveSearch = false, skipHistoryPush = fals
         headerSubtitle.classList.add('hidden');
         
         // For stats, show detail panel full width (no results panel)
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.remove('mobile-active');
+        applyResponsiveSectionPanels(false);
         
         // Reset scroll positions
+        if (detailPanel) detailPanel.scrollTop = 0;
         if (detailContent) detailContent.scrollTop = 0;
         
         // Clear detail panel
@@ -3093,7 +3112,6 @@ function handleUpButton() {
         (currentSection === 'enemies' && selectedEnemyId != null) ||
         (currentSection === 'items' && selectedItemId != null) ||
         (currentSection === 'elements' && selectedElementId != null) ||
-        (currentSection === 'stats') ||
         (currentSection === 'actors' && selectedActorId != null) ||
         (currentSection === 'classes' && selectedClassId != null) ||
         (currentSection === 'locations' && selectedLocationId != null) ||
@@ -3122,7 +3140,7 @@ function handleUpButton() {
     if (currentSection && !hasSelection) {
         // Layer 2: Section List -> Sections Menu
         const isSupplementary = ['actors', 'classes', 'locations', 'commonEvents', 'troops', 'scripts', 'comments'].includes(currentSection);
-        showSectionsView(currentGame, isSupplementary);
+        showSectionsView(currentGame || 'bs2', isSupplementary);
         return;
     }
     
@@ -3583,9 +3601,7 @@ function selectSkill(skillId) {
     
     // On mobile, hide list and show only detail
     if (window.innerWidth <= 1024) {
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.add('mobile-active');
+        applyResponsiveSectionPanels(true);
         
         // Reset scroll position after panel is shown on mobile (unless restoring state)
         if (!isRestoringState) {
@@ -4403,6 +4419,14 @@ function findAllTextReferences(targetType, targetId) {
 
 // Helper functions to find reverse references
 // These functions use the data directly from data.js to ensure data is always available
+function excludeReferencedItems(items, excludedItems) {
+    if (!Array.isArray(items) || !Array.isArray(excludedItems) || excludedItems.length === 0) {
+        return items || [];
+    }
+    const excludedIds = new Set(excludedItems.map(item => Number(item.id)));
+    return items.filter(item => !excludedIds.has(Number(item.id)));
+}
+
 function findSkillReferences(skillId) {
     const references = {
         itemsTeaching: [],
@@ -4460,21 +4484,8 @@ function findSkillReferences(skillId) {
     references.referencedBy.enemies = references.referencedBy.enemies.filter(enemy => Number(enemy.id) !== Number(skillId));
     
     // Deduplication: Remove items from referencedBy if they appear in more specific categories
-    // Items: Remove from referencedBy.items if already in itemsTeaching
-    const itemsInSpecificCategories = new Set(
-        references.itemsTeaching.map(i => Number(i.id))
-    );
-    references.referencedBy.items = references.referencedBy.items.filter(
-        item => !itemsInSpecificCategories.has(Number(item.id))
-    );
-    
-    // Enemies: Remove from referencedBy.enemies if already in enemiesUsing
-    const enemiesInSpecificCategories = new Set(
-        references.enemiesUsing.map(e => Number(e.id))
-    );
-    references.referencedBy.enemies = references.referencedBy.enemies.filter(
-        enemy => !enemiesInSpecificCategories.has(Number(enemy.id))
-    );
+    references.referencedBy.items = excludeReferencedItems(references.referencedBy.items, references.itemsTeaching);
+    references.referencedBy.enemies = excludeReferencedItems(references.referencedBy.enemies, references.enemiesUsing);
     
     return references;
 }
@@ -4575,30 +4586,17 @@ function findStateReferences(stateId) {
     references.referencedBy.enemies = references.referencedBy.enemies.filter(enemy => Number(enemy.id) !== Number(stateId));
     
     // Deduplication: Remove items from referencedBy if they appear in more specific categories
-    // Skills: Remove from referencedBy.skills if already in skillsApplying or skillsRemoving
-    const skillsInSpecificCategories = new Set([
-        ...references.skillsApplying.map(s => Number(s.id)),
-        ...references.skillsRemoving.map(s => Number(s.id))
-    ]);
-    references.referencedBy.skills = references.referencedBy.skills.filter(
-        skill => !skillsInSpecificCategories.has(Number(skill.id))
+    references.referencedBy.skills = excludeReferencedItems(
+        references.referencedBy.skills,
+        [...references.skillsApplying, ...references.skillsRemoving]
     );
-    
-    // Items: Remove from referencedBy.items if already in itemsApplying or itemsRemoving
-    const itemsInSpecificCategories = new Set([
-        ...references.itemsApplying.map(i => Number(i.id)),
-        ...references.itemsRemoving.map(i => Number(i.id))
-    ]);
-    references.referencedBy.items = references.referencedBy.items.filter(
-        item => !itemsInSpecificCategories.has(Number(item.id))
+    references.referencedBy.items = excludeReferencedItems(
+        references.referencedBy.items,
+        [...references.itemsApplying, ...references.itemsRemoving]
     );
-    
-    // Enemies: Remove from referencedBy.enemies if already in enemiesWith
-    const enemiesInSpecificCategories = new Set(
-        references.enemiesWith.map(e => Number(e.id))
-    );
-    references.referencedBy.enemies = references.referencedBy.enemies.filter(
-        enemy => !enemiesInSpecificCategories.has(Number(enemy.id))
+    references.referencedBy.enemies = excludeReferencedItems(
+        references.referencedBy.enemies,
+        references.enemiesWith
     );
     
     return references;
@@ -4629,6 +4627,7 @@ function findWeaponReferences(weaponId) {
         }
     });
     
+    references.referencedBy.enemies = excludeReferencedItems(references.referencedBy.enemies, references.enemiesDropping);
     return references;
 }
 
@@ -4657,6 +4656,7 @@ function findArmorReferences(armorId) {
         }
     });
     
+    references.referencedBy.enemies = excludeReferencedItems(references.referencedBy.enemies, references.enemiesDropping);
     return references;
 }
 
@@ -4685,98 +4685,21 @@ function findItemReferences(itemId) {
         }
     });
     
+    references.referencedBy.enemies = excludeReferencedItems(references.referencedBy.enemies, references.enemiesDropping);
     return references;
 }
 
 function findEnemyReferences(enemyId) {
-    const references = {
-        skillsUsed: [],
-        itemsDropped: [],
-        statesApplied: [],
+    // Enemy actions, drops, and traits already appear in their dedicated sections above References.
+    return {
         referencedBy: findAllTextReferences('ENEMY', enemyId)
     };
-    
-    // Use data directly from data.js if arrays aren't loaded yet
-    const enemies = allEnemies.length > 0 ? allEnemies : (enemiesData?.enemies || []);
-    const skills = allSkills.length > 0 ? allSkills : (skillsData?.skills || []);
-    const items = allItems.length > 0 ? allItems : (itemsData?.items || []);
-    const states = allStates.length > 0 ? allStates : (statesData?.states || []);
-    
-    const enemy = enemies.find(e => e && e.id === enemyId);
-    if (!enemy) return references;
-    
-    // Skills used by this enemy
-    if (enemy.actions) {
-        enemy.actions.forEach(action => {
-            const skill = skills.find(s => s && s.id === action.skillId);
-            if (skill) {
-                references.skillsUsed.push({
-                    id: skill.id,
-                    name: skill.name,
-                    reference: `[[SKILL:${skill.id}:${skill.name}]]`
-                });
-            }
-        });
-    }
-    
-    // Items dropped by this enemy
-    if (enemy.dropItems) {
-        enemy.dropItems.forEach(drop => {
-            // MV drop entries store the database item in dataId (itemId is
-            // not present), matching the lookup used by findItemReferences.
-            const item = items.find(i => i && i.id === drop.dataId);
-            if (item) {
-                references.itemsDropped.push({
-                    id: item.id,
-                    name: item.name,
-                    reference: `[[ITEM:${item.id}:${item.name}]]`
-                });
-            }
-        });
-    }
-    
-    // States applied by this enemy (via traits)
-    if (enemy.traits) {
-        enemy.traits.forEach(trait => {
-            if (trait.code === 10 && trait.dataId) {
-                const state = states.find(s => s && s.id === trait.dataId);
-                if (state) {
-                    references.statesApplied.push({
-                        id: state.id,
-                        name: state.name,
-                        reference: `[[STATE:${state.id}:${state.name}]]`
-                    });
-                }
-            }
-        });
-    }
-    
-    references.referencedBy.skills = references.referencedBy.skills.filter(skill => Number(skill.id) !== Number(enemyId));
-    references.referencedBy.items = references.referencedBy.items.filter(item => Number(item.id) !== Number(enemyId));
-    references.referencedBy.states = references.referencedBy.states.filter(state => Number(state.id) !== Number(enemyId));
-    references.referencedBy.weapons = references.referencedBy.weapons.filter(weapon => Number(weapon.id) !== Number(enemyId));
-    references.referencedBy.armors = references.referencedBy.armors.filter(armor => Number(armor.id) !== Number(enemyId));
-    references.referencedBy.enemies = references.referencedBy.enemies.filter(enemy => Number(enemy.id) !== Number(enemyId));
-
-    // Keep text references that are not already represented by the structured
-    // relationship groups below.  Previously the renderer discarded an entire
-    // source type when just one structured relationship existed.
-    const usedIds = (items) => new Set(items.map(item => Number(item.id)));
-    const specific = {
-        skills: usedIds(references.skillsUsed),
-        items: usedIds(references.itemsDropped),
-        states: usedIds(references.statesApplied)
-    };
-    Object.entries(specific).forEach(([type, ids]) => {
-        references.referencedBy[type] = references.referencedBy[type].filter(item => !ids.has(Number(item.id)));
-    });
-
-    return references;
 }
 
 function findClassReferences(classId) {
     const references = {
-        actors: []
+        actors: [],
+        referencedBy: findAllTextReferences('CLASS', classId)
     };
     const actors = allActors.length > 0 ? allActors : (actorsData?.actors || []);
     actors.forEach(actor => {
@@ -4788,12 +4711,14 @@ function findClassReferences(classId) {
             });
         }
     });
+    references.referencedBy.actors = excludeReferencedItems(references.referencedBy.actors, references.actors);
     return references;
 }
 
 function findLocationReferences(locId) {
     const references = {
-        subLocations: []
+        subLocations: [],
+        referencedBy: findAllTextReferences('LOCATION', locId)
     };
     const locations = allLocations.length > 0 ? allLocations : (locationsData?.locations || []);
     locations.forEach(loc => {
@@ -4805,6 +4730,7 @@ function findLocationReferences(locId) {
             });
         }
     });
+    references.referencedBy.locations = excludeReferencedItems(references.referencedBy.locations, references.subLocations);
     return references;
 }
 
@@ -4812,7 +4738,8 @@ function findCommonEventReferences(ceId) {
     const references = {
         skills: [],
         items: [],
-        states: []
+        states: [],
+        referencedBy: findAllTextReferences('COMMONEVENT', ceId)
     };
     const skills = allSkills.length > 0 ? allSkills : (skillsData?.skills || []);
     const items = allItems.length > 0 ? allItems : (itemsData?.items || []);
@@ -4834,12 +4761,17 @@ function findCommonEventReferences(ceId) {
             references.states.push({ id: s.id, name: s.name, reference: `[[STATE:${s.id}:${s.name}]]` });
         }
     });
+
+    references.referencedBy.skills = excludeReferencedItems(references.referencedBy.skills, references.skills);
+    references.referencedBy.items = excludeReferencedItems(references.referencedBy.items, references.items);
+    references.referencedBy.states = excludeReferencedItems(references.referencedBy.states, references.states);
     return references;
 }
 
 function findTroopReferences(troopId) {
     const references = {
-        locations: []
+        locations: [],
+        referencedBy: findAllTextReferences('TROOP', troopId)
     };
     const locations = allLocations.length > 0 ? allLocations : (locationsData?.locations || []);
     locations.forEach(loc => {
@@ -4851,6 +4783,7 @@ function findTroopReferences(troopId) {
             });
         }
     });
+    references.referencedBy.locations = excludeReferencedItems(references.referencedBy.locations, references.locations);
     return references;
 }
 
@@ -4962,9 +4895,7 @@ function selectState(stateId) {
     
     // On mobile, hide list and show only detail
     if (window.innerWidth <= 1024) {
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.add('mobile-active');
+        applyResponsiveSectionPanels(true);
         
         // Reset scroll position after panel is shown on mobile (unless restoring state)
         if (!isRestoringState) {
@@ -5982,9 +5913,7 @@ function selectWeapon(weaponId) {
     
     // On mobile, hide list and show only detail
     if (window.innerWidth <= 1024) {
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.add('mobile-active');
+        applyResponsiveSectionPanels(true);
         
         // Reset scroll position after panel is shown on mobile (unless restoring state)
         if (!isRestoringState) {
@@ -6288,9 +6217,7 @@ function selectArmor(armorId) {
     
     // On mobile, hide list and show only detail
     if (window.innerWidth <= 1024) {
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.add('mobile-active');
+        applyResponsiveSectionPanels(true);
         
         // Reset scroll position after panel is shown on mobile (unless restoring state)
         if (!isRestoringState) {
@@ -6349,9 +6276,7 @@ function selectEnemy(enemyId) {
     
     // On mobile, hide list and show only detail
     if (window.innerWidth <= 1024) {
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.add('mobile-active');
+        applyResponsiveSectionPanels(true);
         
         // Reset scroll position after panel is shown on mobile (unless restoring state)
         if (!isRestoringState) {
@@ -6426,9 +6351,7 @@ function selectItem(itemId) {
     
     // On mobile, hide list and show only detail
     if (window.innerWidth <= 1024) {
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.add('mobile-active');
+        applyResponsiveSectionPanels(true);
         
         // Reset scroll position after panel is shown on mobile (unless restoring state)
         if (!isRestoringState) {
@@ -6488,9 +6411,7 @@ function selectElement(elementId) {
     
     // On mobile, hide list and show only detail
     if (window.innerWidth <= 1024) {
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.add('mobile-active');
+        applyResponsiveSectionPanels(true);
         
         // Reset scroll position after panel is shown on mobile (unless restoring state)
         if (!isRestoringState) {
@@ -6766,13 +6687,6 @@ function renderEnemyDetail(enemy) {
     }
     
     const refs = findEnemyReferences(enemy.id);
-    const filterDuplicateReferences = (items, specificItems) => {
-        const specificIds = new Set((specificItems || []).map(item => Number(item.id)));
-        return (items || []).filter(item => !specificIds.has(Number(item.id)));
-    };
-    refs.referencedBy.skills = filterDuplicateReferences(refs.referencedBy.skills, refs.skillsUsed);
-    refs.referencedBy.items = filterDuplicateReferences(refs.referencedBy.items, refs.itemsDropped);
-    refs.referencedBy.states = filterDuplicateReferences(refs.referencedBy.states, refs.statesApplied);
     
     let html = `
         <div class="detail-header">
@@ -6802,18 +6716,7 @@ function renderEnemyDetail(enemy) {
         ${enemy.note.english || enemy.note.japanese ? renderEnemyNotes(enemy) : ''}
     `;
 
-    html += renderReferencesSection([
-        { title: 'Skills Used By This Enemy', items: refs.skillsUsed },
-        { title: 'Items Dropped By This Enemy', items: refs.itemsDropped },
-        { title: 'States Applied By This Enemy', items: refs.statesApplied },
-        { title: 'Skills That Reference This Enemy', items: refs.referencedBy.skills },
-        { title: 'Items That Reference This Enemy', items: refs.referencedBy.items },
-        { title: 'States That Reference This Enemy', items: refs.referencedBy.states },
-        { title: 'Weapons That Reference This Enemy', items: refs.referencedBy.weapons },
-        { title: 'Armors That Reference This Enemy', items: refs.referencedBy.armors },
-        { title: 'Enemies That Reference This Enemy', items: refs.referencedBy.enemies },
-        ...renderSupplementaryReferenceGroups(refs.referencedBy)
-    ]);
+    html += renderReferencesSection(renderTextReferenceGroups(refs.referencedBy));
     
     detailContent.innerHTML = html;
     
@@ -7746,15 +7649,38 @@ function updateHistoryOnScroll() {
 window.addEventListener('DOMContentLoaded', () => {
     // Attach scroll listeners to results list and detail panel
     // These elements should exist by now, but we'll get them fresh to be safe
+    const containerEl = document.querySelector('.container');
+    const resultsPanelEl = document.querySelector('.results-panel');
     const resultsListEl = document.getElementById('results-list');
     const detailPanelEl = document.getElementById('detail-panel');
     
+    if (containerEl) {
+        containerEl.addEventListener('scroll', updateHistoryOnScroll, { passive: true });
+    }
+
+    if (resultsPanelEl) {
+        resultsPanelEl.addEventListener('scroll', updateHistoryOnScroll, { passive: true });
+    }
+
     if (resultsListEl) {
         resultsListEl.addEventListener('scroll', updateHistoryOnScroll, { passive: true });
     }
     
     if (detailPanelEl) {
         detailPanelEl.addEventListener('scroll', updateHistoryOnScroll, { passive: true });
+    }
+
+    const mobileBreakpointQuery = window.matchMedia('(max-width: 1024px)');
+    const handleViewportBreakpointChange = () => {
+        if (currentSection && currentSection !== 'activity') {
+            applyResponsiveSectionPanels(getCurrentSelectedId() != null);
+            updateGiscusFromCurrentState();
+        }
+    };
+    if (mobileBreakpointQuery.addEventListener) {
+        mobileBreakpointQuery.addEventListener('change', handleViewportBreakpointChange);
+    } else if (mobileBreakpointQuery.addListener) {
+        mobileBreakpointQuery.addListener(handleViewportBreakpointChange);
     }
     
     // If there's already a state in history, use it
@@ -7835,8 +7761,12 @@ function updateGiscusFromCurrentState() {
     } else if (state.view === 'sections') {
         targetContainerId = 'sections-giscus-container';
         targetTerm = `${state.game || 'bs2'}-home`;
+    } else if (state.view === 'activity') {
+        targetContainerId = null;
+        targetTerm = null;
     } else if (state.view) {
-        targetContainerId = 'detail-giscus-container';
+        const useMobileSectionListComments = !state.selectedId && state.view !== 'stats' && window.innerWidth <= 1024;
+        targetContainerId = useMobileSectionListComments ? 'results-giscus-container' : 'detail-giscus-container';
         targetTerm = state.selectedId 
             ? `${state.game || 'bs2'}-${state.view}-${state.selectedId}` 
             : `${state.game || 'bs2'}-${state.view}-general`;
@@ -8475,9 +8405,7 @@ function selectActor(actorId) {
     updateGiscusFromCurrentState();
     
     if (window.innerWidth <= 1024) {
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.add('mobile-active');
+        applyResponsiveSectionPanels(true);
     }
     
     if (!isRestoringState) {
@@ -8507,9 +8435,7 @@ function selectClass(classId) {
     updateGiscusFromCurrentState();
     
     if (window.innerWidth <= 1024) {
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.add('mobile-active');
+        applyResponsiveSectionPanels(true);
     }
     
     if (!isRestoringState) {
@@ -8539,9 +8465,7 @@ function selectLocation(locationId) {
     updateGiscusFromCurrentState();
     
     if (window.innerWidth <= 1024) {
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.add('mobile-active');
+        applyResponsiveSectionPanels(true);
     }
     
     if (!isRestoringState) {
@@ -8571,9 +8495,7 @@ function selectCommonEvent(commonEventId) {
     updateGiscusFromCurrentState();
     
     if (window.innerWidth <= 1024) {
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.add('mobile-active');
+        applyResponsiveSectionPanels(true);
     }
     
     if (!isRestoringState) {
@@ -8603,9 +8525,7 @@ function selectTroop(troopId) {
     updateGiscusFromCurrentState();
     
     if (window.innerWidth <= 1024) {
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.add('mobile-active');
+        applyResponsiveSectionPanels(true);
     }
     
     if (!isRestoringState) {
@@ -8635,9 +8555,7 @@ function selectScript(scriptId) {
     updateGiscusFromCurrentState();
     
     if (window.innerWidth <= 1024) {
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.add('mobile-active');
+        applyResponsiveSectionPanels(true);
     }
     
     if (!isRestoringState) {
@@ -8667,9 +8585,7 @@ function selectComment(commentId) {
     updateGiscusFromCurrentState();
     
     if (window.innerWidth <= 1024) {
-        document.querySelector('.results-panel').style.display = 'none';
-        document.querySelector('.detail-panel').style.display = 'flex';
-        document.querySelector('.detail-panel').classList.add('mobile-active');
+        applyResponsiveSectionPanels(true);
     }
     
     if (!isRestoringState) {
@@ -8782,11 +8698,7 @@ function renderActorDetail(actor) {
             </div>` : ''}
 
             ${renderEntityTextReferences('ACTOR', actor.id)}
-            
-            <div class="giscus-section">
-                <h3>Comments</h3>
-                <div id="giscus-container"></div>
-            </div>
+
         </div>
     `;
     
@@ -8892,15 +8804,14 @@ function renderClassDetail(c) {
                 <div class="note-container">${parsedNote}</div>
             </div>` : ''}
 
-            ${renderReferencesSection([
-                { title: 'Actors with this Class', items: findClassReferences(c.id).actors },
-                ...renderTextReferenceGroups(findAllTextReferences('CLASS', c.id))
-            ])}
-            
-            <div class="giscus-section">
-                <h3>Comments</h3>
-                <div id="giscus-container"></div>
-            </div>
+            ${(() => {
+                const refs = findClassReferences(c.id);
+                return renderReferencesSection([
+                    { title: 'Actors with this Class', items: refs.actors },
+                    ...renderTextReferenceGroups(refs.referencedBy)
+                ]);
+            })()}
+
         </div>
     `;
     
@@ -9029,15 +8940,14 @@ function renderLocationDetail(loc) {
                 <div class="note-container">${escapeHtml(loc.note)}</div>
             </div>` : ''}
 
-            ${renderReferencesSection([
-                { title: 'Sub-locations Connected to This Map', items: findLocationReferences(loc.id).subLocations },
-                ...renderTextReferenceGroups(findAllTextReferences('LOCATION', loc.id))
-            ])}
-            
-            <div class="giscus-section">
-                <h3>Comments</h3>
-                <div id="giscus-container"></div>
-            </div>
+            ${(() => {
+                const refs = findLocationReferences(loc.id);
+                return renderReferencesSection([
+                    { title: 'Sub-locations Connected to This Map', items: refs.subLocations },
+                    ...renderTextReferenceGroups(refs.referencedBy)
+                ]);
+            })()}
+
         </div>
     `;
     
@@ -9049,15 +8959,16 @@ function renderCommonEventDetail(ce) {
     const triggerName = triggerNames[ce.trigger] || 'Unknown';
 
     const commandsHtml = (ce.list || []).map(cmd => {
-        const indent = '&nbsp;'.repeat(cmd.indent * 2);
+        const indent = '&nbsp;'.repeat((cmd.indent || 0) * 2);
+        const cmdText = cmd.translatedText || cmd.text || (Array.isArray(cmd.parameters) ? cmd.parameters[0] : '') || '';
         if (cmd.code === 401) {
-            return `<div class="event-log-line">${indent}<span class="event-log-code">Show Text:</span> <span class="event-log-text">"${escapeHtml(cmd.translatedText || cmd.parameters[0])}"</span></div>`;
+            return `<div class="event-log-line">${indent}<span class="event-log-code">Show Text:</span> <span class="event-log-text">"${escapeHtml(cmdText)}"</span></div>`;
         }
         if (cmd.code === 355 || cmd.code === 655) {
-            return `<div class="event-log-line">${indent}<span class="event-log-code">Script Call:</span> ${escapeHtml(cmd.parameters[0])}</div>`;
+            return `<div class="event-log-line">${indent}<span class="event-log-code">Script Call:</span> ${escapeHtml(cmdText)}</div>`;
         }
         if (cmd.code === 108 || cmd.code === 408) {
-            return `<div class="event-log-line" style="color: #6a9955;">${indent}// Comment: ${escapeHtml(cmd.parameters[0])}</div>`;
+            return `<div class="event-log-line" style="color: #6a9955;">${indent}// Comment: ${escapeHtml(cmdText)}</div>`;
         }
         return '';
     }).filter(line => line !== '').join('');
@@ -9120,17 +9031,16 @@ function renderCommonEventDetail(ce) {
                 <div class="event-log-container">${commentDetailHtml}</div>
             </div>` : ''}
 
-            ${renderReferencesSection([
-                { title: 'Skills Triggering This Event', items: findCommonEventReferences(ce.id).skills },
-                { title: 'Items Triggering This Event', items: findCommonEventReferences(ce.id).items },
-                { title: 'States Triggering This Event', items: findCommonEventReferences(ce.id).states },
-                ...renderTextReferenceGroups(findAllTextReferences('COMMONEVENT', ce.id))
-            ])}
-            
-            <div class="giscus-section">
-                <h3>Comments</h3>
-                <div id="giscus-container"></div>
-            </div>
+            ${(() => {
+                const refs = findCommonEventReferences(ce.id);
+                return renderReferencesSection([
+                    { title: 'Skills Triggering This Event', items: refs.skills },
+                    { title: 'Items Triggering This Event', items: refs.items },
+                    { title: 'States Triggering This Event', items: refs.states },
+                    ...renderTextReferenceGroups(refs.referencedBy)
+                ]);
+            })()}
+
         </div>
     `;
     
@@ -9183,15 +9093,14 @@ function renderTroopDetail(troop) {
                 <div class="event-log-container">${commentsHtml}</div>
             </div>` : ''}
 
-            ${renderReferencesSection([
-                { title: 'Locations Where This Troop Appears', items: findTroopReferences(troop.id).locations },
-                ...renderTextReferenceGroups(findAllTextReferences('TROOP', troop.id))
-            ])}
-            
-            <div class="giscus-section">
-                <h3>Comments</h3>
-                <div id="giscus-container"></div>
-            </div>
+            ${(() => {
+                const refs = findTroopReferences(troop.id);
+                return renderReferencesSection([
+                    { title: 'Locations Where This Troop Appears', items: refs.locations },
+                    ...renderTextReferenceGroups(refs.referencedBy)
+                ]);
+            })()}
+
         </div>
     `;
     
@@ -9237,11 +9146,7 @@ function renderScriptDetail(script) {
             </div>
 
             ${renderEntityTextReferences('SCRIPT', script.id)}
-            
-            <div class="giscus-section">
-                <h3>Comments</h3>
-                <div id="giscus-container"></div>
-            </div>
+
         </div>
     `;
     
@@ -9292,11 +9197,7 @@ function renderCommentDetail(comment) {
             </div>
 
             ${renderEntityTextReferences('COMMENT', comment.id)}
-            
-            <div class="giscus-section">
-                <h3>Comments</h3>
-                <div id="giscus-container"></div>
-            </div>
+
         </div>
     `;
     

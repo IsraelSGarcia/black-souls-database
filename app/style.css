@@ -532,19 +532,27 @@ header h1.clickable-title:hover {
     max-height: 100%;
 }
 
+.container.mobile-list-scroll::-webkit-scrollbar,
+.results-panel::-webkit-scrollbar,
 .results-list::-webkit-scrollbar {
     width: 8px;
 }
 
+.container.mobile-list-scroll::-webkit-scrollbar-track,
+.results-panel::-webkit-scrollbar-track,
 .results-list::-webkit-scrollbar-track {
     background: var(--surface);
 }
 
+.container.mobile-list-scroll::-webkit-scrollbar-thumb,
+.results-panel::-webkit-scrollbar-thumb,
 .results-list::-webkit-scrollbar-thumb {
     background: var(--border);
     border-radius: 4px;
 }
 
+.container.mobile-list-scroll::-webkit-scrollbar-thumb:hover,
+.results-panel::-webkit-scrollbar-thumb:hover,
 .results-list::-webkit-scrollbar-thumb:hover {
     background: var(--surface-light);
 }
@@ -692,6 +700,7 @@ header h1.clickable-title:hover {
     max-width: 100%;
     word-wrap: break-word;
     overflow-wrap: break-word;
+    flex-shrink: 0;
 }
 
 .detail-panel::-webkit-scrollbar {
@@ -1397,6 +1406,66 @@ header h1.clickable-title:hover {
         grid-template-columns: 1fr;
         gap: 0;
     }
+
+    .results-panel {
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .results-list {
+        flex: 0 0 100%;
+        height: 100%;
+        max-height: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    #results-giscus-container {
+        margin-top: 1.5rem;
+        margin-bottom: 0.75rem;
+        padding: 1.25rem 0.75rem;
+    }
+
+    /* Mobile section list: full-height internal item scroll + external scroll down to comments */
+    .container.mobile-list-scroll:has(.main-content:not(.hidden)) {
+        height: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+
+    .container.mobile-list-scroll:has(.main-content:not(.hidden)) .main-content {
+        grid-template-rows: minmax(0, 1fr);
+        flex: 1 0 0;
+        min-height: 0;
+        height: auto;
+        overflow: visible;
+    }
+
+    .container.mobile-list-scroll:has(.main-content:not(.hidden)) .results-panel {
+        height: 100%;
+        min-height: 0;
+        overflow: visible;
+        background: transparent;
+        border: none;
+        border-radius: 0;
+    }
+
+    .container.mobile-list-scroll:has(.main-content:not(.hidden)) .results-list {
+        flex: 0 0 100%;
+        height: 100%;
+        max-height: 100%;
+        overflow-y: auto;
+        overflow-x: hidden;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+    }
+
+    .container.mobile-list-scroll:has(.main-content:not(.hidden)) #results-giscus-container {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+    }
     
     /* Mobile navigation: show only one panel at a time */
     .detail-panel {
@@ -1750,6 +1819,8 @@ header h1.clickable-title:hover {
     }
     
     /* Make scrollbars thinner on mobile */
+    .container.mobile-list-scroll::-webkit-scrollbar,
+    .results-panel::-webkit-scrollbar,
     .results-list::-webkit-scrollbar,
     .detail-panel::-webkit-scrollbar,
     .games-view::-webkit-scrollbar,
@@ -2097,7 +2168,14 @@ header h1.clickable-title:hover {
     width: 100%;
     min-height: 150px; /* Evita quebras bruscas de layout enquanto carrega o iframe */
     min-width: 0;
-    overflow: hidden;
+    flex-shrink: 0;
+    overflow-x: hidden;
+}
+
+@media (min-width: 1025px) {
+    #results-giscus-container {
+        display: none !important;
+    }
 }
 
 .giscus-container iframe {
