@@ -1,423 +1,189 @@
 # Black Souls Database
 
-A comprehensive browser-based database for exploring game data from the Black Souls series. Currently features complete data for Black Souls II including skills, states, weapons, armors, enemies, items, and elements with live search, detailed breakdowns, and visual icons.
+A comprehensive, client-side web database for exploring game data across the **Black Souls** series. Currently includes full datasets for **Red Riding Woods**, **Black Souls I**, and **Black Souls II**, featuring live search, clickable cross-references, detailed mechanical breakdowns, authentic game icons/artwork, and community discussions.
 
-🌐 **Live Website**: [https://israelsgarcia.github.io/black-souls-database/](https://israelsgarcia.github.io/black-souls-database/) - No installation required!
+🌐 **Live Website**: [https://israelsgarcia.github.io/black-souls-database/](https://israelsgarcia.github.io/black-souls-database/) — No installation required.
 
 ## Features
 
-### Navigation
-- **Multi-level Structure**: Navigate from games → sections → detailed content
-- **Breadcrumb Navigation**: Smart back button that returns you to the previous level
-- **Section Organization**: Data organized into logical categories (Skills, States, Weapons, Armors, Enemies, Items, Elements)
+### Multi-Game & Navigation
+- **Three Supported Games**: Explore **Red Riding Woods** (`rrw`), **Black Souls I** (`bs1`), and **Black Souls II** (`bs2`).
+- **Hierarchical Navigation**: Navigate smoothly from Games → Core/Others Sections → Item Details, with an Up button (`↑`) and clickable header title.
+- **Shareable Hash URLs & History**: Deep-linkable hash routes (`#/<game>/<section>/<id>`, `#/activity`), browser back/forward history with scroll restoration, and middle-click support to open cards in a new tab.
+- **Context-Aware Help**: Dynamic help modal (`?`) that adapts to your current view or database section.
 
-### Comprehensive Database
-- **990 Skills**: Complete skill data with damage formulas, effects, and conditions
-- **252 States**: Status effects, buffs, and debuffs with detailed properties
-- **371 Weapons**: Weapon data with stats and special properties
-- **241 Armors**: Armor and defensive equipment information
-- **524 Enemies**: Enemy data and statistics
-- **246 Items**: Consumable items and equipment
+### Database Coverage
 
-### Search & Discovery
-- **Live Search**: Instant results as you type across names, descriptions, messages, and notes
-- **Multi-field Search**: Search works across all text fields simultaneously
-- **Case-insensitive**: Find results regardless of capitalization
+#### Core Sections
+| Section | Black Souls I | Black Souls II | Red Riding Woods | Description |
+| :--- | :---: | :---: | :---: | :--- |
+| **Skills** | 307 | 990 | 148 | Skills, spells, damage formulas, effects, messages, and notes |
+| **States** | 70 | 252 | 46 | Status effects, buffs, debuffs, traits, and removal conditions |
+| **Weapons** | 256 | 371 | 97 | Weapons, parameter bonuses, traits, prices, and types |
+| **Armors** | 112 | 241 | 64 | Armor, accessories, defensive stats, traits, and prices |
+| **Enemies** | 257 | 524 | 92 | Enemies, base stats, action patterns, drops, rewards, and battler art |
+| **Items** | 340 | 246 | 53 | Consumables, key items, effects, and usage conditions |
+| **Elements** | 12 | 18 | 10 | Damage elements and associated skills, items, equipment, and traits |
+| **Stats** | — | — | — | Reference guide for Standard, Extended, and Special Parameters |
 
-### Data Presentation
-- **Automatic Translation**: Japanese text and tags automatically translated to English
-- **Show Original**: Toggle to view original Japanese text, raw formulas, or technical data
-- **Readable Formulas**: Damage formulas converted from code to human-readable format
-- **ID Resolution**: All ID references automatically resolved to readable names
-- **Clickable Cross-References**: All references to skills, states, weapons, armors, items, enemies, and elements are clickable links that navigate to the referenced item
-- **Smart Filtering**: Placeholder and meaningless data automatically hidden
-- **Visual Icons**: Authentic pixel art icons from the game for each item
-- **Clean UI**: Modern, dark-themed interface optimized for readability
-- **Fully Responsive**: Optimized for all devices - phones, tablets, and desktops
-- **Touch-Friendly**: Large tap targets and optimized interactions for mobile devices
-- **Context-Aware Help**: Dynamic help system that adapts to your current location in the database
+#### Supplementary ("Others") Sections
+| Section | Black Souls I | Black Souls II | Red Riding Woods | Description |
+| :--- | :---: | :---: | :---: | :--- |
+| **Actors** | 24 | 99 | 3 | Playable characters and party members with face graphics |
+| **Classes** | 22 | 49 | 9 | Character classes, stat growth curves, traits, and skill learnings |
+| **Common Events** | 215 | 351 | 18 | Global common event scripts and dialogue/comment lines |
+| **Developer Comments** | 1,287 | 1,403 | 30 | In-editor developer comments extracted from game events |
+| **Locations** | 150 | 410 | 53 | Map locations and hierarchy |
+| **Scripts** | 179 | 2,564 | 74 | Database formula scripts and event script calls |
+| **Troops** | 288 | 584 | 83 | Enemy encounter groups and formations |
+
+### Search & Cross-Referencing
+- **Live Relevance-Ranked Search**: Instant, case-insensitive filtering as you type across names, descriptions, messages, notes, and section-specific fields.
+- **Clickable Cross-References**: References to skills, states, weapons, armors, items, enemies, elements, and other entities inside descriptions, notes, and formulas link directly to their detail views.
+- **"Referenced By" Back-Links**: Automatically lists where each entity is referenced across skills, states, equipment, enemies, classes, locations, common events, and troops.
+
+### Data Presentation & Translations
+- **Manual Japanese-to-English Translations**: Game text, tags, names, notes, locations, common events, and developer comments are translated using curated local dictionaries and pattern rules (no online/machine translation APIs).
+- **Show Original Toggles**: Inspect original Japanese text, raw damage formulas, and raw technical effect/trait data alongside translated views.
+- **ID Reference Resolution**: Numeric ID references (e.g., `Skill #92`, `State #17`) are automatically resolved to readable entity names.
+- **Game-Specific Visual Assets**: Game-specific icon sprite sheets (`IconSet-bs1.png`, `IconSet-bs2.png`, `IconSet-rrw.png`), hero banners, enemy battlers (`app/Battlers/`), and actor face portraits (`app/Faces/`).
+- **Responsive Design**: Two-column split view on desktop (`>1024px`) and mobile-friendly single-panel navigation on smaller viewports.
+
+### Community Comments & Recent Activity
+- **Giscus Comments**: Embedded GitHub Discussions-powered comment threads on the home page, game menus, sections, and individual entity pages.
+- **Recent Activity Feed**: Dedicated `#/activity` view backed by `app/recent-comments.json`, automatically updated by GitHub Actions whenever discussions or comments change.
 
 ## How to Use
 
 ### Option 1: Use the Live Website (Recommended)
-Visit **[https://israelsgarcia.github.io/black-souls-database/](https://israelsgarcia.github.io/black-souls-database/)** - No installation or setup required!
+Visit **[https://israelsgarcia.github.io/black-souls-database/](https://israelsgarcia.github.io/black-souls-database/)** — no installation or setup required.
 
 ### Option 2: Run Locally
-Simply open `app/index.html` in your web browser - no installation or server required!
+Serve the `app/` directory with a local HTTP server so all features (including `fetch('recent-comments.json')` for Recent Activity) work without `file://` CORS restrictions:
+
+```bash
+# Using Node.js http-server
+npx http-server app -p 8000
+
+# Or using Python
+python -m http.server 8000 --directory app
+```
+
+Then open `http://localhost:8000` in your browser.
 
 ### Navigation Flow
-1. **Select a Game**: Start by choosing Black Souls II
-2. **Pick a Section**: Choose what type of data to explore (Skills, States, Weapons, etc.)
-3. **Browse & Search**: View all items or use the search bar to filter
-4. **View Details**: Click any item to see complete information
-5. **Toggle Originals**: Use "Show Original" buttons to view raw game data
-6. **Get Help**: Click the help button (?) in the header for context-aware assistance
-
-### Search Tips
-- Search works across all text: names, descriptions, messages, and notes
-- Results update instantly as you type
-- Case-insensitive matching
-
-### Help System
-The application includes a comprehensive, context-aware help system:
-- Click the help button (?) in the header to access help information
-- Help content automatically adapts based on your current location:
-  - **Games View**: Overview of the database and available games
-  - **Sections View**: Information about each database section
-  - **Section-Specific Help**: Detailed guidance for Skills, States, Weapons, Armors, Enemies, Items, and Elements
-- Each help section explains how to search, what information is displayed, and how to interpret the data
+1. **Choose a Game or Recent Activity**: Select **Red Riding Woods**, **Black Souls I**, **Black Souls II**, or **Recent Activity** from the landing page.
+2. **Pick a Section**: Choose a core section or open **Others** for supplementary project data.
+3. **Browse & Search**: Filter items in real time using the search bar.
+4. **Inspect Details & Links**: Select an item to view stats, formulas, effects/traits, cross-references, "Referenced By" lists, and community comments.
+5. **Toggle Originals / Open Help**: Use "Show Original" buttons for raw Japanese text or formulas, and click `?` in the header for context-aware help.
 
 ## Project Structure
 
-```
+```text
 black-souls-database/
-├── app/                          # Main application directory
-│   ├── index.html               # Main application
-│   ├── style.css                # Styling
-│   ├── script.js                # Application logic
-│   ├── data.js                  # Processed game data (generated)
-│   ├── processed-data.json      # Processed data in JSON format
-│   ├── process-mv-converted-data.js   # MV Converted data processing script
-│   ├── process-ruby-marshal-data.js   # Ruby Marshal Converted data processing script
-│   ├── extract-scripts.js       # Script extraction utility
-│   ├── IconSet.png              # Game icons sprite sheet
-│   ├── package.json             # Node.js dependencies
-│   └── Battlers/                # Enemy battler images
-├── docs/                         # Documentation
-│   ├── Data_Analysis_Methodology.md      # How data is extracted and verified
-│   ├── Data_Certainty_Analysis.md        # What data is certain vs inferred
-│   ├── Source_Verification_System.md     # Source verification system
-│   └── Verified_Mappings_With_Sources.md # Verified data mappings
-├── original-data/                # Original game data files
-│   ├── ruby-marshal-converted/  # Ruby Marshal converted JSON files
-│   ├── mv-converted/            # RPG Maker MV converted data
-│   │   ├── Skills.json
-│   │   ├── System.json
-│   │   ├── States.json
-│   │   └── Maps/                # Map data files
-│   └── screenshots/             # Editor screenshots for verification
-└── README.md                     # This file
+├── .github/workflows/
+│   ├── deploy.yml                        # Deploys app/ to GitHub Pages with SHA cache-busting
+│   └── update-recent-comments.yml        # Syncs recent GitHub Discussions to app/recent-comments.json
+├── app/                                  # Static web application & data pipeline scripts
+│   ├── index.html                        # Application HTML shell
+│   ├── style.css                         # Responsive dark-theme styles
+│   ├── script.js                         # Client-side routing, search, rendering, Giscus integration
+│   ├── data.js                           # Combined client-side dataset (`gamesData`, generated)
+│   ├── processed-data.json               # Combined processed JSON dataset (generated)
+│   ├── recent-comments.json              # Cached recent community comments feed
+│   ├── process-mv-converted-data.js      # Main data processor, translator, and verifier
+│   ├── process-ruby-marshal-data.js      # .rvdata2 Ruby Marshal to JSON converter
+│   ├── extract-scripts.js                # Script extraction utility for Scripts.json
+│   ├── extract-mock-project-scripts.js   # Script extraction utility for mock VX Ace project
+│   ├── update-recent-comments.js         # GitHub GraphQL script to update recent-comments.json
+│   ├── package.json                      # Node.js metadata and processing scripts
+│   ├── IconSet*.png                      # Game-specific icon sprite sheets
+│   ├── *-hero.png                        # Game card hero images
+│   ├── Battlers/                         # Enemy battler sprites (bs2 root, bs1/, rrw/)
+│   ├── Characters/                       # Character sprites
+│   └── Faces/                            # Actor face graphics (bs1/, bs2/, rrw/)
+├── docs/                                 # Methodology, verification, and CLI documentation
+│   ├── Data_Analysis_Methodology.md      # Fact vs. inference extraction methodology
+│   ├── Data_Certainty_Analysis.md        # Certain vs. inferred data analysis
+│   ├── Source_Verification_System.md     # Source requirement & validation rules
+│   ├── Verified_Mappings_With_Sources.md # Documented engine/editor mappings
+│   └── process-data-usage.md             # CLI flags and reporting guide for data processing
+├── original-data/                        # Source game data per title
+│   ├── bs1/                              # Black Souls I (mv-converted/ & ruby-marshal-converted/)
+│   ├── bs2/                              # Black Souls II (mv-converted/ & ruby-marshal-converted/)
+│   ├── rrw/                              # Red Riding Woods (mv-converted/ & ruby-marshal-converted/)
+│   ├── screenshots/                      # RPG Maker editor screenshots for source verification
+│   └── Ruby-Marshal-Converted-vs-MV-Converted-Data-Comparison-Report.md
+├── giscus.json                           # Giscus comment ordering configuration
+├── LICENSE                               # GNU General Public License v3.0
+└── README.md                             # This file
 ```
 
-## Data Processing
+## Data Processing & Verification
 
-The application processes data from RPG Maker VX Ace and MV game files. The data processing pipeline includes:
+The database is generated from RPG Maker VX Ace binary data (`.rvdata2`) and converted JSON files (`original-data/<game>/mv-converted/`).
 
-### Data Sources
-- **Ruby Marshal Converted Files** (JSON): Converted from `.rvdata2` Ruby Marshal format
-- **MV Converted Files** (JSON): Converted/processed game data
-- **System.json**: Elements, weapon types, and other system data
-- **Skills.json**: All skill data
-- **States.json**: Status effects and their properties
-- **Weapons.json, Armors.json, Items.json, Enemies.json**: Equipment and entity data
-- **IconSet.png**: Sprite sheet containing all game icons
+### Setup
+Requires Node.js (`>=12.0.0`):
 
-### Processing Scripts
+```bash
+npm install --prefix app
+```
 
-#### Processing MV Converted Data
+### Processing Commands
+
+#### 1. Process MV Converted Data (Builds Web App Dataset)
 ```bash
 npm run process-mv-converted-data --prefix app
 # or
 node app/process-mv-converted-data.js
 ```
 
-This will:
-1. Parse the original JSON files from `original-data/mv-converted/`
-2. Translate Japanese text and tags to English
-3. Resolve all IDs to readable names
-4. Convert formulas to readable format
-5. Generate `processed-data.json` and `data.js` for the web application
+This script processes `bs1`, `bs2`, and `rrw` from `original-data/<game>/mv-converted/`:
+1. Parses `System.json`, `Skills.json`, `States.json`, `Weapons.json`, `Armors.json`, `Enemies.json`, `Items.json`, `CommonEvents.json`, `Actors.json`, `Classes.json`, `MapInfos.json`, `Troops_fixed.json` / `Troops.json`, `_scripts.txt`, and `_comments.txt`.
+2. Applies pattern-based tag translations and local dictionary translations (`jpToEnDictionary`, `translations`, etc.).
+3. Resolves numeric ID references to entity names.
+4. Runs automated checks for untranslated Japanese text, unresolved ID references, missing cross-references, unverified mappings, and ignored data IDs/values.
+5. Writes combined outputs to `app/processed-data.json` and `app/data.js`.
 
-#### Processing Ruby Marshal Converted Data
+See [docs/process-data-usage.md](docs/process-data-usage.md) for optional reporting flags such as `--report-ignored`.
+
+#### 2. Convert Ruby Marshal Data (`.rvdata2` → `.json`)
 ```bash
 npm run process-ruby-marshal-data --prefix app
-# or
-node app/process-ruby-marshal-data.js
+# or pass specific game IDs:
+node app/process-ruby-marshal-data.js bs1 bs2 rrw
 ```
 
-This will:
-1. Convert `.rvdata2` binary files to JSON using Ruby Marshal parser
-2. Process and normalize data structures
-3. Extract and decompress scripts from `Scripts.rvdata2`
-4. Save converted files to `original-data/ruby-marshal-converted/`
+Uses `@savannstm/marshal` to convert binary `.rvdata2` files inside `original-data/<game>/ruby-marshal-converted/` into JSON.
 
-### Translation System
-
-The data processing script includes a comprehensive automatic translation system that converts Japanese text to English. The system works in multiple stages:
-
-#### 1. **Japanese Character Detection**
-   - Automatically detects Hiragana (ひらがな), Katakana (カタカナ), and Kanji (漢字) characters
-   - Flags any untranslated content for review
-
-#### 2. **Pattern-Based Translation** (Priority)
-   - Regex patterns match and translate game-specific tags and mechanics
-   - Examples:
-     - `<クールタイム:5>` → "Cooldown: 5 turns"
-     - `<使用後追加行動:92,50>` → "After use: 50% chance to cast [Skill Name]"
-     - `<HP回復無効:100>` → "HP recovery disabled (100%)"
-   - Resolves skill and state IDs to their actual names
-   - Handles complex patterns with parameters
-
-#### 3. **Simple Text Replacement**
-   - Direct Japanese-to-English mappings for common phrases
-   - Handles location names, item names, and common game terms
-
-#### 4. **Automatic Detection & Reporting**
-   - Scans all data fields (names, descriptions, messages, notes)
-   - Reports untranslated content with:
-     - **Completely untranslated**: No translation found at all
-     - **Partially untranslated**: Some patterns translated, but Japanese text remains
-   - Provides summary statistics after processing
-
-#### Translation Output Example
-```
-✓ Processed 990 skills
-✓ Processed 230 states
-✓ Processed 371 weapons
-✓ Saved to processed-data.json
-
-📊 Translation Status:
-   Skills: 0 with untranslated content
-   States: 0 with untranslated content
-   Weapons: 37 with untranslated content
-```
-
-#### Adding New Translations
-
-To add translations for new Japanese text:
-
-1. **For Pattern-Based Tags**: Add to the `patterns` array in `process-mv-converted-data.js`
-   ```javascript
-   { regex: /<新パターン:(\d+)>/g, replacement: (m, p1) => `New pattern: ${p1}` }
-   ```
-
-2. **For Simple Text**: Add to the `translations` object
-   ```javascript
-   "日本語テキスト": "English Text"
-   ```
-
-3. **Run the script** to see warnings for any remaining untranslated content:
-   ```bash
-   node app/process-mv-converted-data.js
-   ```
-
-The system will automatically detect and report any remaining Japanese text, making it easy to identify what needs translation.
-
-### ID Reference Resolution System
-
-Many raw notes and fields reference objects by numeric IDs (for example, `State #17`, `Skill #92`, or `(#123)`). The processor replaces these references with their actual names everywhere they appear in visible text.
-
-**What it does:**
-- Detects ID reference patterns in text:
-  - `Skill #123`, `State #456`, `Weapon #789`, `Armor #10`, `Item #11`, `Enemy #12`
-  - Bracketed forms: `(#123)` or `[#123]`
-  - Standalone `#123` when clearly used as a reference
-- Resolves IDs to proper names using the game data
-- Applies to all visible fields:
-  - Names, descriptions, messages, notes
-  - Trait and effect descriptions
-
-**Logging:**
-- Each replacement is logged during processing, e.g.:
-  - `🔎 IDRef resolved in state 170 [trait]`
-  - `🔎 IDRef resolved in skill 92 [note]`
-- If a suspicious `#123`-style reference remains that couldn't be resolved, a warning is emitted:
-  - `🟨 IDRef unresolved in item 55 [effect]: "(#123)..."`
-
-**Summary:**
-After processing, a summary is shown:
-```
-🔎 ID Reference Resolution:
-   Total replacements: <number>
-   By type:
-     Skills: <number>
-     States: <number>
-     Weapons: <number>
-     Armors: <number>
-     Enemies: <number>
-     Items: <number>
-   Unresolved references detected: <number>
-```
-
-**Extending:**
-- The resolver supports all core object types (skills, states, weapons, armors, items, enemies).
-- If you introduce new types or custom patterns, add resolvers and detection patterns in `process-mv-converted-data.js`.
-
-## Data Verification & Methodology
-
-This project follows a rigorous methodology for extracting and verifying game data. All data mappings are verified against multiple sources to ensure accuracy.
-
-### Documentation
-
-Comprehensive documentation is available in the `docs/` directory:
-
-- **[Data Analysis Methodology](docs/Data_Analysis_Methodology.md)**: Systematic approach to extracting factual information from game data files, distinguishing between confirmed facts and inferences
-- **[Data Certainty Analysis](docs/Data_Certainty_Analysis.md)**: Analysis of what data is certain (directly from source files) versus what is inferred or processed
-- **[Source Verification System](docs/Source_Verification_System.md)**: System that challenges all mappings and requires documented sources for everything
-- **[Verified Mappings](docs/Verified_Mappings_With_Sources.md)**: Complete list of verified data mappings with their sources
-
-### Core Principles
-
-1. **Facts Over Inferences**: Always distinguish between:
-   - **Facts**: Information directly present in data files, editor interfaces, or documented engine specifications
-   - **Inferences**: Logical conclusions that may be correct but are not directly confirmed
-   - **Guesses**: Assumptions without evidence
-
-2. **Source Verification**: All mappings must have documented sources:
-   - `system.json` - Direct from System.json file
-   - `editor-screenshot` - From editor screenshots
-   - `rpg-maker-docs` - From RPG Maker VX Ace official documentation
-   - `none` - No source documented (flagged by detection system)
-
-3. **Transparency**: Clear documentation of what is known, what is inferred, and what remains unknown
-
-### Data Sources
-
-The project uses multiple data sources for verification:
-- **Binary Data Files** (`.rvdata2`): Original game data in Ruby Marshal format
-- **Processed JSON Files**: Converted data in readable format
-- **Script Files**: Decompressed Ruby scripts from `Scripts.rvdata2`
-- **Editor Screenshots**: Visual interface showing parameter definitions and structures
-- **Documentation**: Official RPG Maker VX Ace documentation and specifications
-
-## Technical Details
-
-### Frontend
-- **Pure Client-Side**: No server required, runs entirely in the browser
-- **Vanilla JavaScript**: No frameworks or dependencies
-- **Modern CSS**: Responsive design with CSS Grid and Flexbox
-- **Icon Sprites**: Efficient CSS sprite system for game icons
-- **JSON Data**: Structured data format for easy updates
-- **Mobile-First**: Comprehensive responsive design with breakpoints for all device sizes
-  - Desktop (1024px+): Two-column layout with side-by-side list and detail panels
-  - Tablet (768px-1024px): Single-column layout with centered content
-  - Mobile (320px-768px): Optimized compact layout with touch-friendly controls
-  - Landscape Mode: Smart layout adjustments to maximize screen space
-- **Accessibility**: Minimum 44px touch targets, proper contrast, and readable text sizes
-
-### Backend/Processing
-- **Node.js**: Data processing scripts require Node.js 12.0.0 or higher
-- **Ruby Marshal Parser**: Uses `@savannstm/marshal` package to parse `.rvdata2` files
-- **JSON Processing**: Converts and normalizes game data structures
-- **Script Extraction**: Decompresses zlib-compressed Ruby scripts from game files
-
-### Dependencies
-```json
-{
-  "@savannstm/marshal": "^0.6.3"
-}
-```
-
-Install dependencies:
+#### 3. Update Recent Comments (CI / GitHub Token Required)
 ```bash
-npm install --prefix app
+node app/update-recent-comments.js
 ```
 
-## Development
+Queries the GitHub GraphQL API (`GITHUB_TOKEN` and `GITHUB_REPOSITORY` required) to refresh `app/recent-comments.json` from repository Discussions.
 
-### Setup
-1. Clone the repository
-2. Install dependencies:
-   ```bash
-   npm install --prefix app
-   ```
-3. Place game data files in `original-data/` directory:
-   - Ruby Marshal converted files (JSON) in `original-data/ruby-marshal-converted/`
-   - MV Converted files (JSON) in `original-data/mv-converted/`
+### Data Verification Methodology
+All engine mappings (parameter IDs, trait codes, effect codes, scope/hit/damage types) follow strict source verification rules documented in `docs/`:
+- **[Data Analysis Methodology](docs/Data_Analysis_Methodology.md)**
+- **[Data Certainty Analysis](docs/Data_Certainty_Analysis.md)**
+- **[Source Verification System](docs/Source_Verification_System.md)**
+- **[Verified Mappings With Sources](docs/Verified_Mappings_With_Sources.md)**
 
-### Deployment
+## Deployment (GitHub Pages)
 
-#### GitHub Pages Deployment
-
-The application can be deployed to GitHub Pages using one of the following methods:
-
-**Option 1: GitHub Actions (Recommended)**
-
-1. Go to your repository on GitHub
-2. Click **"Settings" → "Pages"**
-3. Under **"Source"**, select **"GitHub Actions"** (NOT "Deploy from a branch")
-4. Save the settings
-5. Go to **"Actions"** tab and check if the workflow ran
-   - If it hasn't run, manually trigger it: Actions → "Deploy to GitHub Pages" → "Run workflow"
-6. Wait for the workflow to complete (usually 1-2 minutes)
-7. Your site should be live at `https://[your-username].github.io/black-souls-database/`
-
-**Option 2: Deploy from Root Folder**
-
-If GitHub Actions isn't working, you can configure GitHub Pages to serve from the root:
-
-1. Copy files to root (run this once):
-   ```bash
-   cp -r app/* .
-   cp app/.nojekyll . 2>/dev/null || touch .nojekyll
-   ```
-
-2. Commit and push:
-   ```bash
-   git add .
-   git commit -m "Deploy to root for GitHub Pages"
-   git push
-   ```
-
-3. Configure GitHub Pages:
-   - Go to Settings → Pages
-   - Source: Select "Deploy from a branch"
-   - Branch: Select "main" (or "master")
-   - Folder: Select "/ (root)"
-   - Save
-
-**Troubleshooting:**
-- **404 Error**: Make sure GitHub Pages source is set correctly
-- **Files not updating**: Clear browser cache or wait a few minutes
-- **Workflow not running**: Check the "Actions" tab for errors
-- **Still not working**: Make sure `.nojekyll` file exists in the deployment directory
-
-### Processing Data
-1. **Convert Ruby Marshal files** (if needed):
-   ```bash
-   npm run process-ruby-marshal-data --prefix app
-   # or
-   node app/process-ruby-marshal-data.js
-   ```
-
-2. **Process MV Converted data**:
-   ```bash
-   npm run process-mv-converted-data --prefix app
-   # or
-   node app/process-mv-converted-data.js
-   ```
-
-3. **Open the application**:
-   - Open `app/index.html` in your web browser (works directly, no server needed)
-   - For development, you can use any local server:
-     ```bash
-     # Using Python
-     python -m http.server 8000 --directory app
-     
-     # Using Node.js http-server
-     npx http-server app -p 8000
-     ```
-
-### Contributing
-
-When contributing to this project:
-
-1. **Follow the data verification methodology** - See `docs/Data_Analysis_Methodology.md`
-2. **Document all sources** - All mappings must have documented sources
-3. **Run verification scripts** - Ensure no unmapped parameters or traits
-4. **Test translations** - Verify Japanese text is properly translated
-5. **Update documentation** - Keep docs in sync with code changes
+Deployment is automated via GitHub Actions:
+- [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs on pushes to `main`/`master` and after `Update Recent Comments` completes. It copies `app/` to `_site/`, rewrites `?v=...` asset query parameters in `index.html` to the commit SHA (`${GITHUB_SHA::12}`) for cache-busting, adds `.nojekyll`, and deploys to GitHub Pages.
+- [`.github/workflows/update-recent-comments.yml`](.github/workflows/update-recent-comments.yml) runs on GitHub Discussion events to keep `app/recent-comments.json` up to date.
 
 ## Credits
 
-**Black Souls II** is created by **Eeny, meeny, miny, moe?** (えにみに？).
+**Red Riding Woods**, **Black Souls I**, and **Black Souls II** are created by **Eeny, meeny, miny, moe?** (えにみに？).
 
 This database is an unofficial fan-made tool for exploring game data. All game assets and data belong to their respective creators.
 
 ## License
 
-MIT License - Free to modify and share!
-
----
-
-*For detailed information about data extraction methodology, verification systems, and data certainty analysis, see the [documentation](docs/) directory.*
+Licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see [LICENSE](LICENSE) for full terms.
